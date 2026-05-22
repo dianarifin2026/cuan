@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Premium</title>
+    <style>
+        :root { --primary: #6366f1; --bg: #0f172a; --card: #1e293b; --text: #f8fafc; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 500px; }
+        .card { background: var(--card); padding: 1.5rem; border-radius: 1rem; margin-bottom: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
+        input { width: 100%; padding: 0.8rem; margin: 0.5rem 0; border-radius: 0.5rem; border: 1px solid #334155; background: #0f172a; color: white; box-sizing: border-box; }
+        button { width: 100%; padding: 0.8rem; border: none; border-radius: 0.5rem; background: var(--primary); color: white; cursor: pointer; font-weight: bold; margin-top: 0.5rem; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+    <div id="login-form" class="container card">
+        <h2>Login</h2>
+        <input type="email" id="email" placeholder="Gmail">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="login()">Masuk</button>
+    </div>
+
+    <div id="dashboard" class="container hidden">
+        <div class="card">
+            <h2>Halo, <span id="display-username"></span></h2>
+            <p>Saldo: <b id="display-saldo">Rp 0</b></p>
+            <button onclick="logout()" style="background: #ef4444;">Logout</button>
+        </div>
+
+        <!-- Misi -->
+        <div class="card">
+            <h3>Misi Harian</h3>
+            <button id="btn-misi" onclick="kerjakanMisi()">Kerjakan Misi</button>
+        </div>
+
+        <!-- Withdraw -->
+        <div class="card">
+            <h3>Withdraw</h3>
+            <input type="text" id="metode" placeholder="Metode (Dana/Gopay)">
+            <input type="text" id="no-rek" placeholder="Nomor Rekening/E-wallet">
+            <input type="number" id="jumlah" placeholder="Jumlah">
+            <button onclick="withdraw()" style="background: #10b981;">Tarik Saldo</button>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "https://script.google.com/macros/s/AKfycbxNt98zIxChVBrSVSC2_Cc-_gAKKw6WKtTVo2Hzuhd_i5HLmJnHhCqD4gQtCPj3tQqJ/exec";
+        const daftarIklan = ["https://google.com", "https://youtube.com", "https://wikipedia.org"];
+
+        async function login() {
+            const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "login", gmail: document.getElementById('email').value, password: document.getElementById('password').value }) });
+            const data = await res.json();
+            if (data.status === "success") {
+                localStorage.setItem("user", JSON.stringify(data.user));
+                location.reload();
+            } else alert(data.message);
+        }
+
+        async function kerjakanMisi() {
+            const user = JSON.parse(localStorage.getItem("user"));
+            const link = daftarIklan[Math.floor(Math.random() * daftarIklan.length)];
+            window.open(link, '_blank');
+            
+            document.getElementById('btn-misi').disabled = true;
+            setTimeout(async () => {
+                const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "updateSaldo", userId: user.id }) });
+                const data = await res.json();
+                if (data.status === "success") {
+                    user.saldo = data.newSaldo;
+                    localStorage.setItem("user", JSON.stringify(user));
+                    document.getElementById('display-saldo').innerText = 'Rp ' + user.saldo;
+                    alert("Misi Sukses!");
+                }
+                document.getElementById('btn-misi').disabled = false;
+            }, 5000);
+        }
+
+        async function withdraw() {
+            const user = JSON.parse(localStorage.getItem("user"));
+            const data = {
+                action: "withdraw",
+                username: user.username,
+                metode: document.getElementById('metode').value,
+                nomor: document.getElementById('no-rek').value,
+                jumlah: document.getElementById('jumlah').value
+            };
+            const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(data) });
+            const result = await res.json();
+            alert(result.message);
+        }
+
+        function logout() { localStorage.removeItem("user"); location.reload(); }
+        window.onload = () => {
+            const user = localStorage.getItem("user");
+            if (user) {
+                const u = JSON.parse(user);
+                document.getElementById('login-form').classList.add('hidden');
+                document.getElementById('dashboard').classList.remove('hidden');
+                document.getElementById('display-username').innerText = u.username;
+                document.getElementById('display-saldo').innerText = 'Rp ' + u.saldo;
+            }
+        };
+    </script>
+</body>
+</html>
