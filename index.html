@@ -3,55 +3,84 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Premium</title>
+    <title>Modern Dashboard</title>
     <style>
         :root { --primary: #6366f1; --bg: #0f172a; --card: #1e293b; --text: #f8fafc; }
         body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 20px; display: flex; justify-content: center; }
-        .container { width: 100%; max-width: 500px; }
+        .container { width: 100%; max-width: 400px; }
         .card { background: var(--card); padding: 1.5rem; border-radius: 1rem; margin-bottom: 1rem; box-shadow: 0 4px 6px rgba(0,0,0,0.2); }
         input { width: 100%; padding: 0.8rem; margin: 0.5rem 0; border-radius: 0.5rem; border: 1px solid #334155; background: #0f172a; color: white; box-sizing: border-box; }
         button { width: 100%; padding: 0.8rem; border: none; border-radius: 0.5rem; background: var(--primary); color: white; cursor: pointer; font-weight: bold; margin-top: 0.5rem; }
         .hidden { display: none; }
+        .toggle-btn { background: none; color: #94a3b8; font-size: 0.8rem; text-decoration: underline; }
     </style>
 </head>
 <body>
 
+    <!-- LOGIN FORM -->
     <div id="login-form" class="container card">
         <h2>Login</h2>
-        <input type="email" id="email" placeholder="Gmail">
-        <input type="password" id="password" placeholder="Password">
+        <input type="email" id="login-email" placeholder="Gmail">
+        <input type="password" id="login-pass" placeholder="Password">
         <button onclick="login()">Masuk</button>
+        <button class="toggle-btn" onclick="showRegister()">Belum punya akun? Daftar</button>
     </div>
 
+    <!-- REGISTER FORM -->
+    <div id="register-form" class="container card hidden">
+        <h2>Daftar</h2>
+        <input type="text" id="reg-user" placeholder="Username">
+        <input type="email" id="reg-email" placeholder="Gmail">
+        <input type="password" id="reg-pass" placeholder="Password (min 6 karakter)">
+        <input type="hidden" id="ref-by" value="">
+        <button onclick="register()">Daftar Sekarang</button>
+        <button class="toggle-btn" onclick="showLogin()">Sudah punya akun? Login</button>
+    </div>
+
+    <!-- DASHBOARD -->
     <div id="dashboard" class="container hidden">
         <div class="card">
             <h2>Halo, <span id="display-username"></span></h2>
             <p>Saldo: <b id="display-saldo">Rp 0</b></p>
             <button onclick="logout()" style="background: #ef4444;">Logout</button>
         </div>
-
-        <!-- Misi -->
         <div class="card">
             <h3>Misi Harian</h3>
             <button id="btn-misi" onclick="kerjakanMisi()">Kerjakan Misi</button>
         </div>
-
-        <!-- Withdraw -->
         <div class="card">
             <h3>Withdraw</h3>
             <input type="text" id="metode" placeholder="Metode (Dana/Gopay)">
-            <input type="text" id="no-rek" placeholder="Nomor Rekening/E-wallet">
+            <input type="text" id="no-rek" placeholder="Nomor E-wallet">
             <input type="number" id="jumlah" placeholder="Jumlah">
             <button onclick="withdraw()" style="background: #10b981;">Tarik Saldo</button>
         </div>
     </div>
 
     <script>
-        const API_URL = "https://script.google.com/macros/s/AKfycbxNt98zIxChVBrSVSC2_Cc-_gAKKw6WKtTVo2Hzuhd_i5HLmJnHhCqD4gQtCPj3tQqJ/exec";
-        const daftarIklan = ["https://google.com", "https://youtube.com", "https://wikipedia.org"];
+        const API_URL = "https://script.google.com/macros/s/AKfycbxNt98zIxChVBrSVSC2_Cc-_gAKKw6WKtTVo2Hzuhd_i5HLmJnHhCqD4gQtCPj3tQqJ/exec"; // GANTI DENGAN URL ANDA
+        const daftarIklan = ["https://google.com", "https://youtube.com"];
+
+        // UI Helpers
+        function showRegister() { document.getElementById('login-form').classList.add('hidden'); document.getElementById('register-form').classList.remove('hidden'); }
+        function showLogin() { document.getElementById('register-form').classList.add('hidden'); document.getElementById('login-form').classList.remove('hidden'); }
+
+        async function register() {
+            const data = {
+                action: "register",
+                username: document.getElementById('reg-user').value,
+                gmail: document.getElementById('reg-email').value,
+                password: document.getElementById('reg-pass').value,
+                referredBy: document.getElementById('ref-by').value
+            };
+            const res = await fetch(API_URL, { method: "POST", body: JSON.stringify(data) });
+            const result = await res.json();
+            alert(result.message);
+            if (result.status === "success") showLogin();
+        }
 
         async function login() {
-            const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "login", gmail: document.getElementById('email').value, password: document.getElementById('password').value }) });
+            const res = await fetch(API_URL, { method: "POST", body: JSON.stringify({ action: "login", gmail: document.getElementById('login-email').value, password: document.getElementById('login-pass').value }) });
             const data = await res.json();
             if (data.status === "success") {
                 localStorage.setItem("user", JSON.stringify(data.user));
